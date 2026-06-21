@@ -27,21 +27,34 @@ public class CompletionService {
         return new ArrayList<>(matches);
     }
 
-    public List<String> findFilenameMatches(Path directory, String prefix) {
+    public List<String> findFilenameMatches(Path currentDir, String prefix) {
+        String dirPart = "";
+        String filePrefix = prefix;
+
+        int lastSlash = prefix.lastIndexOf('/');
+        if (lastSlash >= 0) {
+            dirPart = prefix.substring(0, lastSlash + 1);
+            filePrefix = prefix.substring(lastSlash + 1);
+        }
+
+        Path searchDir = dirPart.isEmpty()
+                ? currentDir
+                : currentDir.resolve(dirPart.substring(0, dirPart.length() - 1)).normalize();
+
         List<String> matches = new ArrayList<>();
-        if (!Files.isDirectory(directory)) {
+        if (!Files.isDirectory(searchDir)) {
             return matches;
         }
 
-        try (DirectoryStream<Path> stream = Files.newDirectoryStream(directory)) {
+        try (DirectoryStream<Path> stream = Files.newDirectoryStream(searchDir)) {
             for (Path entry : stream) {
                 if (!Files.isRegularFile(entry)) {
                     continue;
                 }
 
                 String name = entry.getFileName().toString();
-                if (name.startsWith(prefix)) {
-                    matches.add(name);
+                if (name.startsWith(filePrefix)) {
+                    matches.add(dirPart + name);
                 }
             }
         } catch (IOException ignored) {
