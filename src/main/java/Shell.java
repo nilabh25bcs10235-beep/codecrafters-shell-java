@@ -4,11 +4,11 @@ import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 public class Shell {
+    private Path currentDir = Paths.get("").toAbsolutePath().normalize();
     private final InputReader inputReader = new InputReader(() -> currentDir);
     private final Tokenizer tokenizer = new Tokenizer();
     private final PathResolver pathResolver = new PathResolver();
     private final BuiltinCommands builtins = new BuiltinCommands(pathResolver);
-    private Path currentDir = Paths.get("").toAbsolutePath().normalize();
 
     public void run() throws Exception {
         try {
