@@ -13,6 +13,8 @@ public class Shell {
     public void run() throws Exception {
         try {
             runRepl();
+        } catch (ExitSignal _) {
+            // Normal shell exit.
         } finally {
             inputReader.close();
         }
@@ -25,22 +27,33 @@ public class Shell {
                 continue;
             }
 
-            List<String> tokens = tokenizer.tokenize(line);
-            ParsedCommand command = ParsedCommand.from(tokens);
-            if (command == null) {
-                continue;
+            inputReader.pauseRawMode();
+            try {
+                executeLine(line);
+            } finally {
+                inputReader.resumeRawMode();
             }
-
-            if (handleBuiltin(command)) {
-                if (command.name().equals("exit")) {
-                    return;
-                }
-                continue;
-            }
-
-            runExternal(command);
         }
     }
+
+    private void executeLine(String line) throws Exception {
+        List<String> tokens = tokenizer.tokenize(line);
+        ParsedCommand command = ParsedCommand.from(tokens);
+        if (command == null) {
+            return;
+        }
+
+        if (handleBuiltin(command)) {
+            if (command.name().equals("exit")) {
+                throw new ExitSignal();
+            }
+            return;
+        }
+
+        runExternal(command);
+    }
+
+    private static class ExitSignal extends RuntimeException {}
 
     private boolean handleBuiltin(ParsedCommand command) throws IOException {
         return switch (command.name()) {

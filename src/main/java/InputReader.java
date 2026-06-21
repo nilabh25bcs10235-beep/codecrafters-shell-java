@@ -79,6 +79,14 @@ public class InputReader implements AutoCloseable {
         System.out.flush();
     }
 
+    public void pauseRawMode() {
+        disableRawMode();
+    }
+
+    public void resumeRawMode() {
+        enableRawMode();
+    }
+
     private void enableRawMode() {
         if (rawModeEnabled) {
             return;
