@@ -56,7 +56,8 @@ public class PipelineExecutor {
             builders.add(builder);
         }
 
-        Process lastProcess = ProcessBuilder.startPipeline(builders);
+        List<Process> processes = ProcessBuilder.startPipeline(builders);
+        Process lastProcess = processes.get(processes.size() - 1);
         if (background) {
             int jobNumber = jobManager.addJob(lastProcess, originalLine);
             jobManager.printJobStarted(jobNumber, lastProcess.pid());
