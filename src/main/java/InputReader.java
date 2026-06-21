@@ -79,8 +79,8 @@ public class InputReader implements AutoCloseable {
 
         if (lastTabHadMultipleMatches && prefix.equals(lastTabPrefix)) {
             resetTabState();
-            System.out.println();
-            System.out.println(String.join("  ", matches));
+            System.out.print("\r\n" + String.join("  ", matches) + "\r\n");
+            System.out.flush();
             renderLine(buffer);
             return;
         }
