@@ -27,6 +27,31 @@ public class CompletionService {
         return new ArrayList<>(matches);
     }
 
+    public List<String> findFilenameMatches(Path directory, String prefix) {
+        List<String> matches = new ArrayList<>();
+        if (!Files.isDirectory(directory)) {
+            return matches;
+        }
+
+        try (DirectoryStream<Path> stream = Files.newDirectoryStream(directory)) {
+            for (Path entry : stream) {
+                if (!Files.isRegularFile(entry)) {
+                    continue;
+                }
+
+                String name = entry.getFileName().toString();
+                if (name.startsWith(prefix)) {
+                    matches.add(name);
+                }
+            }
+        } catch (IOException ignored) {
+            // Skip directories that cannot be read.
+        }
+
+        matches.sort(String::compareTo);
+        return matches;
+    }
+
     public String longestCommonPrefix(List<String> matches) {
         if (matches.isEmpty()) {
             return "";

@@ -4,7 +4,7 @@ import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 public class Shell {
-    private final InputReader inputReader = new InputReader();
+    private final InputReader inputReader = new InputReader(() -> currentDir);
     private final Tokenizer tokenizer = new Tokenizer();
     private final PathResolver pathResolver = new PathResolver();
     private final BuiltinCommands builtins = new BuiltinCommands(pathResolver);

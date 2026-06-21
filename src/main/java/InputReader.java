@@ -1,7 +1,9 @@
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.nio.file.Path;
 import java.util.List;
+import java.util.function.Supplier;
 
 public class InputReader implements AutoCloseable {
     private static final int BACKSPACE = 127;
@@ -9,11 +11,13 @@ public class InputReader implements AutoCloseable {
 
     private final BufferedReader reader = new BufferedReader(new InputStreamReader(System.in));
     private final CompletionService completionService = new CompletionService();
+    private final Supplier<Path> currentDirSupplier;
     private boolean rawModeEnabled;
     private boolean lastTabHadMultipleMatches;
     private String lastTabPrefix;
 
-    public InputReader() {
+    public InputReader(Supplier<Path> currentDirSupplier) {
+        this.currentDirSupplier = currentDirSupplier;
         enableRawMode();
         Runtime.getRuntime().addShutdownHook(new Thread(this::disableRawMode));
     }
@@ -61,7 +65,9 @@ public class InputReader implements AutoCloseable {
         String line = buffer.toString();
         int wordStart = getCurrentWordStart(line);
         String prefix = line.substring(wordStart);
-        List<String> matches = completionService.findMatches(prefix);
+        List<String> matches = wordStart > 0
+                ? completionService.findFilenameMatches(currentDirSupplier.get(), prefix)
+                : completionService.findMatches(prefix);
 
         if (matches.isEmpty()) {
             resetTabState();
