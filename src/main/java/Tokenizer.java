@@ -27,6 +27,14 @@ public class Tokenizer {
                 case NORMAL -> {
                     if (Character.isWhitespace(c)) {
                         addToken(tokens, current);
+                    } else if (c == '>') {
+                        addToken(tokens, current);
+                        if (i + 1 < input.length() && input.charAt(i + 1) == '>') {
+                            i++;
+                            addRedirectionToken(tokens, ">>");
+                        } else {
+                            addRedirectionToken(tokens, ">");
+                        }
                     } else if (c == '\'') {
                         state = State.IN_SINGLE;
                     } else if (c == '"') {
@@ -69,5 +77,20 @@ public class Tokenizer {
             tokens.add(current.toString());
             current.setLength(0);
         }
+    }
+
+    private void addRedirectionToken(List<String> tokens, String operator) {
+        if (!tokens.isEmpty()) {
+            String last = tokens.get(tokens.size() - 1);
+            if (last.equals("1")) {
+                tokens.set(tokens.size() - 1, "1" + operator);
+                return;
+            }
+            if (last.equals("2")) {
+                tokens.set(tokens.size() - 1, "2" + operator);
+                return;
+            }
+        }
+        tokens.add(operator);
     }
 }

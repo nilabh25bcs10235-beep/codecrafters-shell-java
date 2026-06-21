@@ -1,5 +1,7 @@
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -13,8 +15,24 @@ public class BuiltinCommands {
         this.pathResolver = pathResolver;
     }
 
-    public void echo(List<String> args) {
-        System.out.println(args.stream().collect(Collectors.joining(" ")));
+    public void echo(List<String> args, Redirection redirection, Path currentDir) throws IOException {
+        String output = args.stream().collect(Collectors.joining(" "));
+
+        if (redirection.hasStdoutRedirect()) {
+            Path file = currentDir.resolve(redirection.stdoutFile);
+            if (redirection.appendStdout) {
+                Files.writeString(
+                        file,
+                        output + System.lineSeparator(),
+                        StandardOpenOption.CREATE,
+                        StandardOpenOption.APPEND);
+            } else {
+                Files.writeString(file, output + System.lineSeparator());
+            }
+            return;
+        }
+
+        System.out.println(output);
     }
 
     public void type(String command) {

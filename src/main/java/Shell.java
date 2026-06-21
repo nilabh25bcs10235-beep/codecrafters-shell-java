@@ -1,6 +1,8 @@
+import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
 
@@ -36,11 +38,11 @@ public class Shell {
         }
     }
 
-    private boolean handleBuiltin(ParsedCommand command) {
+    private boolean handleBuiltin(ParsedCommand command) throws IOException {
         return switch (command.name()) {
             case "exit" -> true;
             case "echo" -> {
-                builtins.echo(command.args());
+                builtins.echo(command.args(), command.redirection(), currentDir);
                 yield true;
             }
             case "type" -> {
@@ -68,16 +70,39 @@ public class Shell {
             return;
         }
 
-        String[] parts = new String[1 + command.args().size()];
-        parts[0] = command.name();
-        for (int i = 0; i < command.args().size(); i++) {
-            parts[i + 1] = command.args().get(i);
+        List<String> processCommand = new ArrayList<>();
+        processCommand.add(command.name());
+        processCommand.addAll(command.args());
+
+        ProcessBuilder processBuilder = new ProcessBuilder(processCommand)
+                .directory(currentDir.toFile());
+
+        applyRedirection(processBuilder, command.redirection());
+
+        processBuilder.start().waitFor();
+    }
+
+    private void applyRedirection(ProcessBuilder processBuilder, Redirection redirection) {
+        if (redirection.hasStdoutRedirect()) {
+            File file = currentDir.resolve(redirection.stdoutFile).toFile();
+            if (redirection.appendStdout) {
+                processBuilder.redirectOutput(ProcessBuilder.Redirect.appendTo(file));
+            } else {
+                processBuilder.redirectOutput(ProcessBuilder.Redirect.to(file));
+            }
+        } else {
+            processBuilder.redirectOutput(ProcessBuilder.Redirect.INHERIT);
         }
 
-        new ProcessBuilder(parts)
-                .directory(currentDir.toFile())
-                .inheritIO()
-                .start()
-                .waitFor();
+        if (redirection.hasStderrRedirect()) {
+            File file = currentDir.resolve(redirection.stderrFile).toFile();
+            if (redirection.appendStderr) {
+                processBuilder.redirectError(ProcessBuilder.Redirect.appendTo(file));
+            } else {
+                processBuilder.redirectError(ProcessBuilder.Redirect.to(file));
+            }
+        } else {
+            processBuilder.redirectError(ProcessBuilder.Redirect.INHERIT);
+        }
     }
 }
