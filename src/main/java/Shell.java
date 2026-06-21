@@ -1,4 +1,3 @@
-import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -77,32 +76,8 @@ public class Shell {
         ProcessBuilder processBuilder = new ProcessBuilder(processCommand)
                 .directory(currentDir.toFile());
 
-        applyRedirection(processBuilder, command.redirection());
+        RedirectHelper.applyToProcess(processBuilder, currentDir, command.redirection());
 
         processBuilder.start().waitFor();
-    }
-
-    private void applyRedirection(ProcessBuilder processBuilder, Redirection redirection) {
-        if (redirection.hasStdoutRedirect()) {
-            File file = currentDir.resolve(redirection.stdoutFile).toFile();
-            if (redirection.appendStdout) {
-                processBuilder.redirectOutput(ProcessBuilder.Redirect.appendTo(file));
-            } else {
-                processBuilder.redirectOutput(ProcessBuilder.Redirect.to(file));
-            }
-        } else {
-            processBuilder.redirectOutput(ProcessBuilder.Redirect.INHERIT);
-        }
-
-        if (redirection.hasStderrRedirect()) {
-            File file = currentDir.resolve(redirection.stderrFile).toFile();
-            if (redirection.appendStderr) {
-                processBuilder.redirectError(ProcessBuilder.Redirect.appendTo(file));
-            } else {
-                processBuilder.redirectError(ProcessBuilder.Redirect.to(file));
-            }
-        } else {
-            processBuilder.redirectError(ProcessBuilder.Redirect.INHERIT);
-        }
     }
 }

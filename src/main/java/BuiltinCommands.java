@@ -19,7 +19,7 @@ public class BuiltinCommands {
         String output = args.stream().collect(Collectors.joining(" "));
 
         if (redirection.hasStdoutRedirect()) {
-            Path file = currentDir.resolve(redirection.stdoutFile);
+            Path file = RedirectHelper.resolvePath(currentDir, redirection.stdoutFile);
             if (redirection.appendStdout) {
                 Files.writeString(
                         file,
@@ -29,10 +29,11 @@ public class BuiltinCommands {
             } else {
                 Files.writeString(file, output + System.lineSeparator());
             }
-            return;
+        } else {
+            System.out.println(output);
         }
 
-        System.out.println(output);
+        RedirectHelper.applyBuiltinStderr(redirection, currentDir);
     }
 
     public void type(String command) {
