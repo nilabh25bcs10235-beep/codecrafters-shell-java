@@ -1,0 +1,1 @@
+public record Job(int number, Process process, String command) {}

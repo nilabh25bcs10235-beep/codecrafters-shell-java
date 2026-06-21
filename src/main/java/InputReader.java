@@ -12,17 +12,20 @@ public class InputReader implements AutoCloseable {
     private final BufferedReader reader = new BufferedReader(new InputStreamReader(System.in));
     private final CompletionService completionService = new CompletionService();
     private final Supplier<Path> currentDirSupplier;
+    private final Runnable beforePrompt;
     private boolean rawModeEnabled;
     private boolean lastTabHadMultipleMatches;
     private String lastTabPrefix;
 
-    public InputReader(Supplier<Path> currentDirSupplier) {
+    public InputReader(Supplier<Path> currentDirSupplier, Runnable beforePrompt) {
         this.currentDirSupplier = currentDirSupplier;
+        this.beforePrompt = beforePrompt;
         enableRawMode();
         Runtime.getRuntime().addShutdownHook(new Thread(this::disableRawMode));
     }
 
     public String readLine() throws IOException {
+        beforePrompt.run();
         StringBuilder buffer = new StringBuilder();
         renderLine(buffer);
 

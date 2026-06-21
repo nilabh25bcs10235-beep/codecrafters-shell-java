@@ -3,12 +3,17 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
+
 public class Shell {
     private Path currentDir = Paths.get("").toAbsolutePath().normalize();
-    private final InputReader inputReader = new InputReader(() -> currentDir);
+    private final JobManager jobManager = new JobManager();
+    private final InputReader inputReader =
+            new InputReader(() -> currentDir, () -> jobManager.reapCompletedJobs(true));
     private final Tokenizer tokenizer = new Tokenizer();
     private final PathResolver pathResolver = new PathResolver();
-    private final BuiltinCommands builtins = new BuiltinCommands(pathResolver);
+    private final BuiltinCommands builtins = new BuiltinCommands(pathResolver, jobManager);
+    private final PipelineExecutor pipelineExecutor =
+            new PipelineExecutor(pathResolver, builtins, jobManager);
 
     public void run() throws Exception {
         try {
@@ -37,12 +42,42 @@ public class Shell {
     }
 
     private void executeLine(String line) throws Exception {
-        List<String> tokens = tokenizer.tokenize(line);
-        ParsedCommand command = ParsedCommand.from(tokens);
-        if (command == null) {
+        List<String> stageLines = PipelineSplitter.split(line);
+        boolean background = false;
+        List<ParsedCommand> commands = new ArrayList<>();
+
+        for (int i = 0; i < stageLines.size(); i++) {
+            String stageLine = stageLines.get(i).trim();
+            if (stageLine.isEmpty()) {
+                continue;
+            }
+
+            List<String> tokens = new ArrayList<>(tokenizer.tokenize(stageLine));
+            if (i == stageLines.size() - 1 && !tokens.isEmpty() && tokens.get(tokens.size() - 1).equals("&")) {
+                background = true;
+                tokens.remove(tokens.size() - 1);
+            }
+
+            ParsedCommand command = ParsedCommand.from(tokens);
+            if (command != null) {
+                commands.add(command);
+            }
+        }
+
+        if (commands.isEmpty()) {
             return;
         }
 
+        if (commands.size() == 1) {
+            executeSingleCommand(commands.get(0), background, line);
+            return;
+        }
+
+        pipelineExecutor.execute(commands, background, line, currentDir);
+    }
+
+    private void executeSingleCommand(ParsedCommand command, boolean background, String originalLine)
+            throws Exception {
         if (handleBuiltin(command)) {
             if (command.name().equals("exit")) {
                 throw new ExitSignal();
@@ -50,7 +85,7 @@ public class Shell {
             return;
         }
 
-        runExternal(command);
+        runExternal(command, background, originalLine);
     }
 
     private static class ExitSignal extends RuntimeException {}
@@ -84,7 +119,8 @@ public class Shell {
         };
     }
 
-    private void runExternal(ParsedCommand command) throws IOException, InterruptedException {
+    private void runExternal(ParsedCommand command, boolean background, String originalLine)
+            throws IOException, InterruptedException {
         String executable = pathResolver.findExecutable(command.name());
         if (executable == null) {
             System.out.println(command.name() + ": command not found");
@@ -100,6 +136,13 @@ public class Shell {
 
         RedirectHelper.applyToProcess(processBuilder, currentDir, command.redirection());
 
-        processBuilder.start().waitFor();
+        Process process = processBuilder.start();
+        if (background) {
+            int jobNumber = jobManager.addJob(process, originalLine);
+            jobManager.printJobStarted(jobNumber, process.pid());
+            return;
+        }
+
+        process.waitFor();
     }
 }

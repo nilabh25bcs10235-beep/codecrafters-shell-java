@@ -1,4 +1,7 @@
 import java.io.IOException;
+import java.io.OutputStream;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
@@ -10,12 +13,19 @@ public class BuiltinCommands {
     public static final Set<String> NAMES = Set.of("echo", "exit", "type", "pwd", "cd", "jobs");
 
     private final PathResolver pathResolver;
+    private final JobManager jobManager;
 
-    public BuiltinCommands(PathResolver pathResolver) {
+    public BuiltinCommands(PathResolver pathResolver, JobManager jobManager) {
         this.pathResolver = pathResolver;
+        this.jobManager = jobManager;
     }
 
     public void echo(List<String> args, Redirection redirection, Path currentDir) throws IOException {
+        echo(args, redirection, currentDir, null);
+    }
+
+    public void echo(List<String> args, Redirection redirection, Path currentDir, OutputStream pipelineOut)
+            throws IOException {
         String output = args.stream().collect(Collectors.joining(" "));
 
         if (redirection.hasStdoutRedirect()) {
@@ -29,6 +39,9 @@ public class BuiltinCommands {
             } else {
                 Files.writeString(file, output + System.lineSeparator());
             }
+        } else if (pipelineOut != null) {
+            pipelineOut.write((output + System.lineSeparator()).getBytes(StandardCharsets.UTF_8));
+            pipelineOut.flush();
         } else {
             System.out.println(output);
         }
@@ -37,16 +50,20 @@ public class BuiltinCommands {
     }
 
     public void type(String command) {
+        type(command, System.out);
+    }
+
+    public void type(String command, PrintStream out) {
         if (NAMES.contains(command)) {
-            System.out.println(command + " is a shell builtin");
+            out.println(command + " is a shell builtin");
             return;
         }
 
         String executable = pathResolver.findExecutable(command);
         if (executable != null) {
-            System.out.println(command + " is " + executable);
+            out.println(command + " is " + executable);
         } else {
-            System.out.println(command + ": not found");
+            out.println(command + ": not found");
         }
     }
 
@@ -55,7 +72,8 @@ public class BuiltinCommands {
     }
 
     public void jobs() {
-        // Background job listing is implemented in later stages.
+        jobManager.reapCompletedJobs(true);
+        jobManager.printRunningJobs();
     }
 
     public Path cd(Path currentDir, List<String> args) {
