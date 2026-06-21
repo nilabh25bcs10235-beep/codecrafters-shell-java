@@ -7,7 +7,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 public class BuiltinCommands {
-    public static final Set<String> NAMES = Set.of("echo", "exit", "type", "pwd", "cd");
+    public static final Set<String> NAMES = Set.of("echo", "exit", "type", "pwd", "cd", "jobs");
 
     private final PathResolver pathResolver;
 
@@ -52,6 +52,10 @@ public class BuiltinCommands {
 
     public void pwd(Path currentDir) {
         System.out.println(currentDir);
+    }
+
+    public void jobs() {
+        // Background job listing is implemented in later stages.
     }
 
     public Path cd(Path currentDir, List<String> args) {

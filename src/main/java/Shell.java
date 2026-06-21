@@ -76,6 +76,10 @@ public class Shell {
                 currentDir = builtins.cd(currentDir, command.args());
                 yield true;
             }
+            case "jobs" -> {
+                builtins.jobs();
+                yield true;
+            }
             default -> false;
         };
     }
