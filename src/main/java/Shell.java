@@ -3,19 +3,24 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Scanner;
-
 public class Shell {
-    private final Scanner scanner = new Scanner(System.in);
+    private final InputReader inputReader = new InputReader();
     private final Tokenizer tokenizer = new Tokenizer();
     private final PathResolver pathResolver = new PathResolver();
     private final BuiltinCommands builtins = new BuiltinCommands(pathResolver);
     private Path currentDir = Paths.get("").toAbsolutePath().normalize();
 
     public void run() throws Exception {
+        try {
+            runRepl();
+        } finally {
+            inputReader.close();
+        }
+    }
+
+    private void runRepl() throws Exception {
         while (true) {
-            System.out.print("$ ");
-            String line = scanner.nextLine();
+            String line = inputReader.readLine();
             if (line.isBlank()) {
                 continue;
             }
