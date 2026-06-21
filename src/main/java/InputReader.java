@@ -58,6 +58,7 @@ public class InputReader implements AutoCloseable {
         String prefix = line.substring(wordStart);
         String completed = completionService.completeFirstWord(prefix);
         if (completed == null) {
+            bell();
             return;
         }
 
@@ -76,6 +77,11 @@ public class InputReader implements AutoCloseable {
 
     private void renderLine(StringBuilder buffer) {
         System.out.print("\033[2K\r$ " + buffer);
+        System.out.flush();
+    }
+
+    private void bell() {
+        System.out.print('\007');
         System.out.flush();
     }
 
