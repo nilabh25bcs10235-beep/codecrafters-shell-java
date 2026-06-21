@@ -27,6 +27,28 @@ public class CompletionService {
         return new ArrayList<>(matches);
     }
 
+    public String longestCommonPrefix(List<String> matches) {
+        if (matches.isEmpty()) {
+            return "";
+        }
+
+        String common = matches.get(0);
+        for (int i = 1; i < matches.size(); i++) {
+            String match = matches.get(i);
+            int limit = Math.min(common.length(), match.length());
+            int j = 0;
+            while (j < limit && common.charAt(j) == match.charAt(j)) {
+                j++;
+            }
+            common = common.substring(0, j);
+            if (common.isEmpty()) {
+                break;
+            }
+        }
+
+        return common;
+    }
+
     private List<String> findExecutableCompletions(String prefix) {
         List<String> matches = new ArrayList<>();
         String pathEnv = System.getenv("PATH");

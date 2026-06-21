@@ -77,6 +77,15 @@ public class InputReader implements AutoCloseable {
             return;
         }
 
+        String commonPrefix = completionService.longestCommonPrefix(matches);
+        if (commonPrefix.length() > prefix.length()) {
+            resetTabState();
+            buffer.delete(wordStart, buffer.length());
+            buffer.append(commonPrefix);
+            renderLine(buffer);
+            return;
+        }
+
         if (lastTabHadMultipleMatches && prefix.equals(lastTabPrefix)) {
             resetTabState();
             System.out.print("\n\r" + String.join("  ", matches) + "\n\r");
