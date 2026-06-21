@@ -1,6 +1,7 @@
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.util.List;
 
 public class InputReader implements AutoCloseable {
     private static final int BACKSPACE = 127;
@@ -9,6 +10,8 @@ public class InputReader implements AutoCloseable {
     private final BufferedReader reader = new BufferedReader(new InputStreamReader(System.in));
     private final CompletionService completionService = new CompletionService();
     private boolean rawModeEnabled;
+    private boolean lastTabHadMultipleMatches;
+    private String lastTabPrefix;
 
     public InputReader() {
         enableRawMode();
@@ -39,6 +42,7 @@ public class InputReader implements AutoCloseable {
             if (code == BACKSPACE || code == '\b') {
                 if (!buffer.isEmpty()) {
                     buffer.deleteCharAt(buffer.length() - 1);
+                    resetTabState();
                     renderLine(buffer);
                 }
                 continue;
@@ -46,6 +50,7 @@ public class InputReader implements AutoCloseable {
 
             if (code >= 32) {
                 buffer.append((char) code);
+                resetTabState();
                 System.out.print((char) code);
                 System.out.flush();
             }
@@ -56,15 +61,38 @@ public class InputReader implements AutoCloseable {
         String line = buffer.toString();
         int wordStart = getCurrentWordStart(line);
         String prefix = line.substring(wordStart);
-        String completed = completionService.completeFirstWord(prefix);
-        if (completed == null) {
+        List<String> matches = completionService.findMatches(prefix);
+
+        if (matches.isEmpty()) {
+            resetTabState();
             bell();
             return;
         }
 
-        buffer.delete(wordStart, buffer.length());
-        buffer.append(completed);
-        renderLine(buffer);
+        if (matches.size() == 1) {
+            resetTabState();
+            buffer.delete(wordStart, buffer.length());
+            buffer.append(matches.get(0)).append(" ");
+            renderLine(buffer);
+            return;
+        }
+
+        if (lastTabHadMultipleMatches && prefix.equals(lastTabPrefix)) {
+            resetTabState();
+            System.out.println();
+            System.out.println(String.join("  ", matches));
+            renderLine(buffer);
+            return;
+        }
+
+        bell();
+        lastTabHadMultipleMatches = true;
+        lastTabPrefix = prefix;
+    }
+
+    private void resetTabState() {
+        lastTabHadMultipleMatches = false;
+        lastTabPrefix = null;
     }
 
     private int getCurrentWordStart(String line) {

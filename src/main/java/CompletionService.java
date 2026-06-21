@@ -8,12 +8,13 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.TreeSet;
 
 public class CompletionService {
     private static final List<String> COMPLETABLE_BUILTINS = List.of("echo", "exit");
 
-    public String completeFirstWord(String prefix) {
-        Set<String> matches = new LinkedHashSet<>();
+    public List<String> findMatches(String prefix) {
+        Set<String> matches = new TreeSet<>();
 
         for (String builtin : COMPLETABLE_BUILTINS) {
             if (builtin.startsWith(prefix)) {
@@ -23,11 +24,7 @@ public class CompletionService {
 
         matches.addAll(findExecutableCompletions(prefix));
 
-        if (matches.size() == 1) {
-            return matches.iterator().next() + " ";
-        }
-
-        return null;
+        return new ArrayList<>(matches);
     }
 
     private List<String> findExecutableCompletions(String prefix) {
